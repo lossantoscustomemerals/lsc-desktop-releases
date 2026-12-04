@@ -43,7 +43,8 @@ function mockRelease({corruptBinary=false}={}){
   }
   if(raw===api)return json({full_name:repository,private:false});
   if(raw===api+'/releases/latest')return json({id:1,tag_name:'v2.0.1',draft:false,prerelease:false});
-  if(raw===api+'/releases/tags/v2.1.0')return json(release);
+  if(raw===api+'/releases?per_page=100&page=1')return json(Array.from({length:100},(_,id)=>({id:id+100,tag_name:'v1.0.'+id,draft:false})));
+  if(raw===api+'/releases?per_page=100&page=2')return json([release]);
   if(raw===api+'/releases/77'){
    if(method==='PATCH'){assert.equal(JSON.parse(options.body).make_latest,'true');release={...release,draft:false};mutations.push({method,name:'publish'});return json({...release,html_url:`https://github.com/${repository}/releases/tag/v2.1.0`});}
    return json(release);

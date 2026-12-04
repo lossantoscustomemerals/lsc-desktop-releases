@@ -88,8 +88,14 @@ export async function main(env=process.env,args=process.argv.slice(2),options={}
  const repo=await api('');if(repo.private||repo.full_name!==REPOSITORY)throw new Error('Repository pubblico ufficiale non confermato.');
  const current=await api('/releases/latest');
  if(!/^v\d+\.\d+\.\d+$/.test(current.tag_name)||!isNewer(version,current.tag_name.slice(1)))throw new Error('La versione non supera il rilascio stabile corrente.');
- const release=await api('/releases/tags/v'+version);
- if(!release.draft||release.prerelease||release.tag_name!=='v'+version)throw new Error('Serve una bozza stabile con la versione indicata.');
+ // GitHub excludes unpublished drafts from the release-by-tag endpoint.
+ let release;
+ for(let page=1;!release;page++){
+  const releases=await api('/releases?per_page=100&page='+page);
+  release=releases.find(candidate=>candidate.draft&&!candidate.prerelease&&candidate.tag_name==='v'+version);
+  if(releases.length<100)break;
+ }
+ if(!release)throw new Error('Serve una bozza stabile con la versione indicata.');
  if(typeof release.body!=='string'||!release.body.trim()||release.body.length>6000)throw new Error('Le note della bozza devono contenere da 1 a 6000 caratteri.');
  for(const artifact of expected){
   const matches=release.assets.filter(asset=>asset.name===artifact.name);
